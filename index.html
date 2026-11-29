@@ -108,7 +108,7 @@
 /* ===== НАСТРОЙКИ — замените на свои ===== */
 const BOT_USERNAME = "funpaygiftmarket_bot";   // ник бота из @BotFather, без @
 const MANIFEST_URL = location.origin + "/tonconnect-manifest.json";
-const VERIFY_URL   = "/api/telegram-auth"; // ваш сервер; оставьте "" чтобы пропустить проверку
+const VERIFY_URL   = "/.netlify/functions/telegram-auth"; // ваш сервер; оставьте "" чтобы пропустить проверку
 /* ======================================== */
 
 const $ = id => document.getElementById(id);
