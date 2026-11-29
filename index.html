@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подключение Telegram и Tonkeeper</title>
+<style>
+  :root{
+    --bg:#0a1a3a; --surface:#10254d; --text:#e8f0ff; --muted:#9db0d0;
+    --line:#234072; --ton:#0098ea; --tg:#2aabee; --ok:#4cc38a; --err:#ff7b6b;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    min-height:100vh;padding:24px 16px}
+  main{width:100%;max-width:520px;margin:0 auto;padding-top:8px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:32px}
+  .profile{display:flex;align-items:center;gap:12px;text-align:left}
+  .profile b{display:block;line-height:1.2}
+  .profile span{color:var(--muted);font-size:.85rem}
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--ton) center/cover no-repeat;
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none}
+  .content{max-width:640px}
+  h1{font-size:1.9rem;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+  .lead{color:var(--muted);margin:0 0 28px}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:20px;margin-bottom:14px}
+  .step header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .step h2{font-size:1.05rem;margin:0}
+  .badge{font-size:.8rem;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .badge.on{color:var(--ok);border-color:var(--ok)}
+  .step p{margin:0 0 14px;color:var(--muted);font-size:.93rem}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;
+    padding:11px 18px;font:inherit;font-weight:600;color:#fff;background:var(--ton);cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn:focus-visible{outline:3px solid var(--ton);outline-offset:2px}
+  .who{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .who img{width:44px;height:44px;border-radius:50%;background:var(--line)}
+  .who b{display:block}
+  .who span{color:var(--muted);font-size:.9rem}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;word-break:break-all}
+  .done{background:var(--surface);border:1px solid var(--ok);border-radius:14px;padding:16px 20px;color:var(--ok);font-weight:600}
+  .err{color:var(--err);font-size:.9rem;margin-top:10px}
+  .hidden{display:none}
+  .note{color:var(--muted);font-size:.82rem;margin-top:22px}
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>Подключите аккаунты</h1>
+  <p class="lead">Войдите через Telegram и привяжите кошелёк Tonkeeper — это два шага.</p>
+
+  <!-- Шаг 1: Telegram -->
+  <section class="step" id="tg-step">
+    <header><h2>Telegram</h2><span class="badge" id="tg-badge">не подключён</span></header>
+    <p>Мы получим ваше имя и ник. Пароль и переписка нам недоступны.</p>
+    <div id="tg-login"></div>
+    <div id="tg-user" class="hidden">
+      <div class="who">
+        <img id="tg-photo" alt="">
+        <div><b id="tg-name"></b><span id="tg-handle"></span></div>
+      </div>
+      <button class="btn ghost" id="tg-logout" type="button">Отключить Telegram</button>
+    </div>
+    <div class="err hidden" id="tg-err"></div>
+  </section>
+
+  <!-- Шаг 2: Tonkeeper -->
+  <section class="step" id="ton-step">
+    <header><h2>Tonkeeper</h2><span class="badge" id="ton-badge">не подключён</span></header>
+    <p>Подключение через TON Connect. Подпись нужна только для входа, средства не списываются.</p>
+    <button class="btn" id="ton-connect" type="button">Подключить Tonkeeper</button>
+    <div id="ton-info" class="hidden">
+      <p style="margin-bottom:6px">Адрес кошелька</p>
+      <code id="ton-addr"></code>
+      <div style="margin-top:14px"><button class="btn ghost" id="ton-disconnect" type="button">Отключить кошелёк</button></div>
+    </div>
+    <div class="err hidden" id="ton-err"></div>
+  </section>
+
+  <div class="done hidden" id="all-done">Готово: Telegram и Tonkeeper подключены.</div>
+
+  <p class="note">Страница должна открываться по https с вашего домена: Telegram и TON Connect не работают с file:// и localhost без настройки.</p>
+</main>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="profile">
+      <div class="avatar" id="app-avatar"></div>
+      <div><b id="app-name"></b><span id="app-handle"></span></div>
+    </div>
+    <button class="btn ghost" id="app-logout" type="button">Выйти</button>
+  </header>
+  <section class="content">
+    <h1 id="app-hello"></h1>
+    <p class="lead">Telegram и Tonkeeper подключены.</p>
+    <div class="step">
+      <p>Кошелёк Tonkeeper</p>
+      <code id="app-addr"></code>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+<script>
+/* ===== НАСТРОЙКИ — замените на свои ===== */
+const BOT_USERNAME = "YourBot_bot";   // ник бота из @BotFather, без @
+const MANIFEST_URL = location.origin + "/tonconnect-manifest.json";
+const VERIFY_URL   = "/api/telegram-auth"; // ваш сервер; оставьте "" чтобы пропустить проверку
+/* ======================================== */
+
+const $ = id => document.getElementById(id);
+const state = { tg: null, ton: null };
+
+function refresh(){
+  const ready = !!(state.tg && state.ton);
+  $("setup").classList.toggle("hidden", ready);
+  $("app").classList.toggle("hidden", !ready);
+  if(ready) renderApp();
+}
+function renderApp(){
+  const u = state.tg;
+  const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || "Без имени";
+  const av = $("app-avatar");
+  if(u.photo_url){ av.style.backgroundImage = 'url("' + u.photo_url + '")'; av.textContent = ""; }
+  else { av.style.backgroundImage = "none"; av.textContent = name.charAt(0).toUpperCase(); }
+  $("app-name").textContent = name;
+  $("app-handle").textContent = u.username ? "@" + u.username : "id " + u.id;
+  $("app-hello").textContent = "Привет, " + (u.first_name || name) + "!";
+  $("app-addr").textContent = state.ton;
+}
+$("app-logout").addEventListener("click", () => {
+  try{ localStorage.removeItem("tg_user"); }catch(e){}
+  renderTg(null);
+  if(typeof tonUI !== "undefined" && tonUI) tonUI.disconnect();
+});
+function showErr(id, msg){ const e=$(id); e.textContent=msg; e.classList.remove("hidden"); }
+function clearErr(id){ $(id).classList.add("hidden"); }
+
+/* ---------- Telegram ---------- */
+function renderTg(user){
+  state.tg = user; refresh();
+  $("tg-login").classList.toggle("hidden", !!user);
+  $("tg-user").classList.toggle("hidden", !user);
+  $("tg-badge").textContent = user ? "подключён" : "не подключён";
+  $("tg-badge").classList.toggle("on", !!user);
+  if(user){
+    $("tg-name").textContent = [user.first_name, user.last_name].filter(Boolean).join(" ");
+    $("tg-handle").textContent = user.username ? "@" + user.username : "id " + user.id;
+    if(user.photo_url) $("tg-photo").src = user.photo_url;
+  }
+}
+
+async function onTelegramAuth(user){
+  clearErr("tg-err");
+  // Подпись (hash) нужно проверять на сервере с токеном бота — см. README ниже.
+  if(VERIFY_URL){
+    try{
+      const r = await fetch(VERIFY_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(user)});
+      if(!r.ok) throw new Error();
+    }catch(e){ return showErr("tg-err","Сервер не подтвердил вход. Попробуйте ещё раз."); }
+  }
+  try{ localStorage.setItem("tg_user", JSON.stringify(user)); }catch(e){}
+  renderTg(user);
+}
+window.onTelegramAuth = onTelegramAuth;
+
+(function initTelegram(){
+  let saved=null;
+  try{ saved = JSON.parse(localStorage.getItem("tg_user")||"null"); }catch(e){}
+  if(saved){ renderTg(saved); }
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = "https://telegram.org/js/telegram-widget.js?22";
+  s.setAttribute("data-telegram-login", BOT_USERNAME);
+  s.setAttribute("data-size", "large");
+  s.setAttribute("data-radius", "10");
+  s.setAttribute("data-request-access", "write");
+  s.setAttribute("data-onauth", "onTelegramAuth(user)");
+  s.onerror = () => showErr("tg-err","Не удалось загрузить виджет Telegram.");
+  $("tg-login").appendChild(s);
+})();
+
+$("tg-logout").addEventListener("click", () => {
+  try{ localStorage.removeItem("tg_user"); }catch(e){}
+  renderTg(null);
+});
+
+/* ---------- Tonkeeper (TON Connect) ---------- */
+let tonUI = null;
+try{
+  tonUI = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: MANIFEST_URL });
+}catch(e){
+  showErr("ton-err","Не удалось запустить TON Connect. Проверьте адрес manifest-файла.");
+}
+
+function renderTon(wallet){
+  let friendly = wallet ? wallet.account.address : null;
+  if(wallet){
+    try{ friendly = TON_CONNECT_UI.toUserFriendlyAddress(friendly, wallet.account.chain === "-3"); }catch(e){}
+  }
+  state.ton = friendly; refresh();
+  $("ton-connect").classList.toggle("hidden", !!wallet);
+  $("ton-info").classList.toggle("hidden", !wallet);
+  $("ton-badge").textContent = wallet ? "подключён" : "не подключён";
+  $("ton-badge").classList.toggle("on", !!wallet);
+  if(wallet){
+    let addr = wallet.account.address;
+    try{
+      const testnet = wallet.account.chain === "-3";
+      addr = TON_CONNECT_UI.toUserFriendlyAddress(addr, testnet);
+    }catch(e){}
+    $("ton-addr").textContent = addr;
+  }
+}
+
+if(tonUI){
+  tonUI.onStatusChange(renderTon, () => showErr("ton-err","Подключение отклонено или не удалось."));
+  $("ton-connect").addEventListener("click", async () => {
+    clearErr("ton-err");
+    try{
+      if(tonUI.openSingleWalletModal) await tonUI.openSingleWalletModal("tonkeeper");
+      else await tonUI.openModal();
+    }catch(e){ await tonUI.openModal(); }
+  });
+  $("ton-disconnect").addEventListener("click", () => tonUI.disconnect());
+}
+</script>
+</body>
+</html>
